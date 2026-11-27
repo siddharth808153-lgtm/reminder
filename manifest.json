@@ -3,7 +3,7 @@
   "name": "Daily Meeting Reminder",
   "version": "1.0",
   "description": "Reminds you at a set time, Monday to Saturday, that you have a meeting to check.",
-  "permissions": ["alarms", "notifications", "storage"],
+  "permissions": ["alarms", "notifications", "storage", "offscreen"],
   "background": { "service_worker": "background.js" },
   "action": { "default_popup": "popup.html", "default_title": "Meeting Reminder" },
   "icons": { "128": "icon.png" }

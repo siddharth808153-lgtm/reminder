@@ -69,6 +69,51 @@
         </div>
         <div class="days-grid" id="days"></div>
       </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div class="section-title">
+            <span>Alert</span>
+          </div>
+          <button type="button" class="test-btn" id="testAlert" title="Preview alert sound and vibration">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+            <span>Test</span>
+          </button>
+        </div>
+
+        <div class="alert-rows">
+          <div class="alert-row">
+            <label class="alert-toggle" for="soundEnabled">
+              <span class="switch switch-sm">
+                <input type="checkbox" id="soundEnabled">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </span>
+              <span class="alert-label">Sound</span>
+            </label>
+            <select id="soundType" class="sound-select" aria-label="Sound tone">
+              <option value="chime">Gentle Chime</option>
+              <option value="bell">Classic Bell</option>
+              <option value="ping">Double Ping</option>
+              <option value="urgent">Urgent Pulse</option>
+              <option value="system">OS Default</option>
+            </select>
+          </div>
+
+          <div class="alert-row">
+            <label class="alert-toggle" for="vibrationEnabled">
+              <span class="switch switch-sm">
+                <input type="checkbox" id="vibrationEnabled">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </span>
+              <span class="alert-label">Vibration</span>
+            </label>
+            <span class="alert-hint" title="Hardware vibration works on supported mobile/touch devices; desktop Chrome ignores navigator.vibrate">Supported devices</span>
+          </div>
+        </div>
+      </section>
     </div>
 
     <footer class="footer">
@@ -79,6 +124,7 @@
     </footer>
   </div>
 
+  <script src="alert-audio.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,8 +1,14 @@
 const DEFAULTS = {
   enabled: true,
   reminders: [{ time: "10:00", label: "Meeting time" }],
-  days: [1, 2, 3, 4, 5, 6] // 0 = Sunday ... 6 = Saturday (Mon-Sat)
+  days: [1, 2, 3, 4, 5, 6], // 0 = Sunday ... 6 = Saturday (Mon-Sat)
+  soundEnabled: true,
+  soundType: "chime",
+  vibrationEnabled: true
 };
+
+const OFFSCREEN_URL = "offscreen.html";
+let creatingOffscreen = null;
 
 async function getSettings() {
   const stored = await chrome.storage.sync.get(null);
@@ -38,23 +44,78 @@ async function schedule() {
   });
 }
 
+async function hasOffscreenDocument() {
+  if (chrome.runtime.getContexts) {
+    const contexts = await chrome.runtime.getContexts({
+      contextTypes: ["OFFSCREEN_DOCUMENT"],
+      documentUrls: [chrome.runtime.getURL(OFFSCREEN_URL)]
+    });
+    return contexts.length > 0;
+  }
+  return chrome.offscreen.hasDocument ? chrome.offscreen.hasDocument() : false;
+}
+
+async function ensureOffscreenDocument() {
+  if (await hasOffscreenDocument()) return;
+  if (creatingOffscreen) {
+    await creatingOffscreen;
+    return;
+  }
+  creatingOffscreen = chrome.offscreen.createDocument({
+    url: OFFSCREEN_URL,
+    reasons: ["AUDIO_PLAYBACK"],
+    justification: "Play meeting reminder alert sound"
+  });
+  try {
+    await creatingOffscreen;
+  } finally {
+    creatingOffscreen = null;
+  }
+}
+
+async function triggerAlertEffects(settings) {
+  const playCustomSound = settings.soundEnabled && settings.soundType !== "system";
+  if (!playCustomSound && !settings.vibrationEnabled) return;
+  if (!chrome.offscreen) return;
+
+  try {
+    await ensureOffscreenDocument();
+    await chrome.runtime.sendMessage({
+      target: "offscreen",
+      type: "play-alert",
+      soundEnabled: playCustomSound,
+      soundType: settings.soundType || "chime",
+      vibrationEnabled: Boolean(settings.vibrationEnabled)
+    });
+  } catch (err) {
+    console.warn("Alert audio playback failed:", err);
+  }
+}
+
 chrome.runtime.onInstalled.addListener(schedule);
 chrome.runtime.onStartup.addListener(schedule);
-chrome.storage.onChanged.addListener(schedule);
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.enabled || changes.reminders || changes.days) {
+    schedule();
+  }
+});
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (!alarm.name.startsWith("m|")) return;
   const s = await getSettings();
   const r = s.reminders[+alarm.name.slice(2)];
   if (r) {
+    const useSystemSound = s.soundEnabled && s.soundType === "system";
     chrome.notifications.create("meeting-" + Date.now(), {
       type: "basic",
       iconUrl: "icon.png",
       title: r.label || "Meeting time",
       message: "Reminder for " + r.time + " - check your meeting.",
       priority: 2,
-      requireInteraction: true
+      requireInteraction: true,
+      silent: !useSystemSound
     });
+    triggerAlertEffects(s);
   }
   schedule(); // queue the next occurrences
 });

@@ -2,12 +2,19 @@ const NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DEFAULTS = {
   enabled: true,
   reminders: [{ time: "10:00", label: "Meeting time" }],
-  days: [1, 2, 3, 4, 5, 6]
+  days: [1, 2, 3, 4, 5, 6],
+  soundEnabled: true,
+  soundType: "chime",
+  vibrationEnabled: true
 };
 
 const listEl = document.getElementById("list");
 const daysEl = document.getElementById("days");
 const enabledEl = document.getElementById("enabled");
+const soundEnabledEl = document.getElementById("soundEnabled");
+const soundTypeEl = document.getElementById("soundType");
+const vibrationEnabledEl = document.getElementById("vibrationEnabled");
+const testAlertBtnEl = document.getElementById("testAlert");
 const scheduleBodyEl = document.getElementById("scheduleBody");
 const statusSubEl = document.getElementById("statusSub");
 const statusCardEl = document.getElementById("statusCard");
@@ -60,6 +67,10 @@ function updateEnabledUI() {
   const on = enabledEl.checked;
   scheduleBodyEl.classList.toggle("is-disabled", !on);
   statusSubEl.textContent = on ? "Notifications active" : "Notifications paused";
+}
+
+function updateAlertUI() {
+  soundTypeEl.disabled = !soundEnabledEl.checked;
 }
 
 function updateCountAndEmptyState() {
@@ -214,7 +225,11 @@ function renderReminders(reminders) {
 async function load() {
   const s = await getStoredSettings();
   enabledEl.checked = s.enabled;
+  soundEnabledEl.checked = s.soundEnabled;
+  soundTypeEl.value = s.soundType || "chime";
+  vibrationEnabledEl.checked = s.vibrationEnabled;
   updateEnabledUI();
+  updateAlertUI();
   renderReminders(s.reminders);
   daysEl.querySelectorAll("input").forEach(c => {
     c.checked = s.days.includes(Number(c.value));
@@ -227,6 +242,27 @@ async function load() {
 enabledEl.addEventListener("change", () => {
   updateEnabledUI();
   markDirty();
+});
+
+soundEnabledEl.addEventListener("change", () => {
+  updateAlertUI();
+  markDirty();
+});
+
+soundTypeEl.addEventListener("change", markDirty);
+vibrationEnabledEl.addEventListener("change", markDirty);
+
+testAlertBtnEl.addEventListener("click", async () => {
+  testAlertBtnEl.classList.remove("is-testing");
+  void testAlertBtnEl.offsetWidth;
+  testAlertBtnEl.classList.add("is-testing");
+
+  if (soundEnabledEl.checked && soundTypeEl.value !== "system") {
+    await globalThis.MeetingAlertAudio.playSound(soundTypeEl.value);
+  }
+  if (vibrationEnabledEl.checked) {
+    globalThis.MeetingAlertAudio.triggerVibration();
+  }
 });
 
 document.getElementById("add").addEventListener("click", () => {
@@ -259,7 +295,10 @@ saveBtnEl.addEventListener("click", async () => {
   await chrome.storage.sync.set({
     enabled: enabledEl.checked,
     reminders,
-    days
+    days,
+    soundEnabled: soundEnabledEl.checked,
+    soundType: soundTypeEl.value,
+    vibrationEnabled: vibrationEnabledEl.checked
   });
   await chrome.storage.sync.remove(["time", "title"]);
 
