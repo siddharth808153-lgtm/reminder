@@ -73,22 +73,35 @@ async function ensureOffscreenDocument() {
   }
 }
 
+async function sendOffscreenAlert(payload) {
+  await ensureOffscreenDocument();
+  return chrome.runtime.sendMessage(payload);
+}
+
 async function triggerAlertEffects(settings) {
   const playCustomSound = settings.soundEnabled && settings.soundType !== "system";
-  if (!playCustomSound && !settings.vibrationEnabled) return;
-  if (!chrome.offscreen) return;
+  if (!playCustomSound && !settings.vibrationEnabled) return false;
+  if (!chrome.offscreen) return false;
+
+  const payload = {
+    target: "offscreen",
+    type: "play-alert",
+    soundEnabled: playCustomSound,
+    soundType: settings.soundType || "chime",
+    vibrationEnabled: Boolean(settings.vibrationEnabled)
+  };
 
   try {
-    await ensureOffscreenDocument();
-    await chrome.runtime.sendMessage({
-      target: "offscreen",
-      type: "play-alert",
-      soundEnabled: playCustomSound,
-      soundType: settings.soundType || "chime",
-      vibrationEnabled: Boolean(settings.vibrationEnabled)
-    });
-  } catch (err) {
-    console.warn("Alert audio playback failed:", err);
+    const res = await sendOffscreenAlert(payload);
+    return Boolean(res?.soundPlayed);
+  } catch {
+    try {
+      const res = await sendOffscreenAlert(payload);
+      return Boolean(res?.soundPlayed);
+    } catch (err) {
+      console.warn("Alert audio playback failed:", err);
+      return false;
+    }
   }
 }
 
@@ -115,7 +128,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
       requireInteraction: true,
       silent: !useSystemSound
     });
-    triggerAlertEffects(s);
+    await triggerAlertEffects(s);
   }
-  schedule(); // queue the next occurrences
+  await schedule(); // queue the next occurrences
 });

@@ -14,6 +14,7 @@ const enabledEl = document.getElementById("enabled");
 const soundEnabledEl = document.getElementById("soundEnabled");
 const soundTypeEl = document.getElementById("soundType");
 const vibrationEnabledEl = document.getElementById("vibrationEnabled");
+const vibrationHintEl = document.getElementById("vibrationHint");
 const testAlertBtnEl = document.getElementById("testAlert");
 const scheduleBodyEl = document.getElementById("scheduleBody");
 const statusSubEl = document.getElementById("statusSub");
@@ -257,11 +258,28 @@ testAlertBtnEl.addEventListener("click", async () => {
   void testAlertBtnEl.offsetWidth;
   testAlertBtnEl.classList.add("is-testing");
 
-  if (soundEnabledEl.checked && soundTypeEl.value !== "system") {
-    await globalThis.MeetingAlertAudio.playSound(soundTypeEl.value);
+  if (soundEnabledEl.checked) {
+    if (soundTypeEl.value === "system") {
+      chrome.notifications.create("meeting-test-" + Date.now(), {
+        type: "basic",
+        iconUrl: "icon.png",
+        title: "Meeting Reminder",
+        message: "Test notification sound.",
+        silent: false
+      });
+    } else {
+      await globalThis.MeetingAlertAudio.playSound(soundTypeEl.value);
+    }
   }
+
   if (vibrationEnabledEl.checked) {
-    globalThis.MeetingAlertAudio.triggerVibration();
+    const vib = globalThis.MeetingAlertAudio.triggerVibration();
+    if (!vib.triggered && vibrationHintEl) {
+      vibrationHintEl.textContent = "Not supported on desktop";
+      setTimeout(() => {
+        vibrationHintEl.textContent = "Supported devices";
+      }, 2500);
+    }
   }
 });
 
